@@ -163,7 +163,7 @@ void SourceAudioManager::startRecording()
         mProcessor->clear();
         NnLogger::write(NnLogger::Level::Error, "SourceAudioManager: File creation for recording failed.");
         NativeMessageBox::showMessageBoxAsync(
-            MessageBoxIconType::NoIcon, "Error", "File creation for recording failed.");
+            MessageBoxIconType::NoIcon, TRANS("Error"), TRANS("File creation for recording failed."));
         return;
     }
 
@@ -249,7 +249,7 @@ void SourceAudioManager::stopRecording()
         mProcessor->clear();
         NnLogger::write(NnLogger::Level::Error, "SourceAudioManager: Could not load the recorded audio sample.");
         NativeMessageBox::showMessageBoxAsync(
-            MessageBoxIconType::NoIcon, "Could not load the recorded audio sample.", "");
+            MessageBoxIconType::NoIcon, TRANS("Could not load the recorded audio sample."), "");
         return;
     }
 
@@ -262,7 +262,7 @@ void SourceAudioManager::stopRecording()
         mProcessor->clear();
         NnLogger::write(NnLogger::Level::Error, "SourceAudioManager: Could not load the recorded audio sample.");
         NativeMessageBox::showMessageBoxAsync(
-            MessageBoxIconType::NoIcon, "Could not load the recorded audio sample.", "");
+            MessageBoxIconType::NoIcon, TRANS("Could not load the recorded audio sample."), "");
         return;
     }
 
@@ -299,9 +299,9 @@ bool SourceAudioManager::onFileDrop(const File& inFile)
                             "SourceAudioManager: Could not load the audio file (" + inFile.getFileExtension() + ").");
             NativeMessageBox::showMessageBoxAsync(
                 MessageBoxIconType::NoIcon,
-                "Could not load the audio file.",
-                "Check your file format (Accepted formats: "
-                    + AudioUtils::getSupportedAudioFileExtensions().joinIntoString(", ") + ").");
+                TRANS("Could not load the audio file."),
+                TRANS("Check your file format (Accepted formats: {formats}).")
+                    .replace("{formats}", AudioUtils::getSupportedAudioFileExtensions().joinIntoString(", ")));
             return false;
         }
 

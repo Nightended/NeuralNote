@@ -50,7 +50,7 @@ void paintMasterPanel(juce::Graphics& g, juce::Rectangle<int> inBounds)
 
     g.setColour(nn::colours::textLabel);
     nn::drawTrackedText(g,
-                        "MASTER",
+                        TRANS("MASTER"),
                         nn::fonts::sectionHeader(),
                         label_row.toFloat(),
                         juce::Justification::centredLeft,
@@ -82,7 +82,7 @@ Sidebar::Sidebar(NeuralNoteAudioProcessor& inProcessor)
     mAddButton.setColour(NnFlatButton::iconColourId, nn::colours::textIconSoft);
     mAddButton.setColour(NnFlatButton::backgroundOnColourId, nn::colours::accentFillToggle());
     mAddButton.setColour(NnFlatButton::iconOnColourId, nn::colours::accentText);
-    mAddButton.setTooltip(NeuralNoteTooltips::add_instrument);
+    mAddButton.setTooltip(NeuralNoteTooltips::add_instrument());
     mAddButton.setWantsKeyboardFocus(false);
     mAddButton.onClick = [this] {
         if (onAddInstrument != nullptr) {
@@ -272,7 +272,7 @@ void Sidebar::_paintHeader(juce::Graphics& g, juce::Rectangle<int> inBounds) con
 
     g.setColour(nn::colours::textLabel);
     nn::drawTrackedText(
-        g, "INSTRUMENTS", nn::fonts::sectionHeader(), content, juce::Justification::centredLeft, HEADER_TRACKING);
+        g, TRANS("INSTRUMENTS"), nn::fonts::sectionHeader(), content, juce::Justification::centredLeft, HEADER_TRACKING);
 
     g.setColour(nn::colours::textFainter);
     g.setFont(nn::fonts::mono(10.0f, 400));

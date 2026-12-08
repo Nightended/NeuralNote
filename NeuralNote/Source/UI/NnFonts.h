@@ -19,6 +19,9 @@
  */
 namespace nn::fonts
 {
+/** Install the bundled font for the framework's own controls in the Chinese UI. */
+void initialiseChineseDefault();
+
 juce::Font sans(float inSizePx, int inWeight);
 
 juce::Font mono(float inSizePx, int inWeight);

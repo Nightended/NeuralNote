@@ -37,7 +37,7 @@ constexpr float MODEL_LABEL_TRACKING = 0.09f;
 
 juce::String modelButtonLabel(const char* inModelName)
 {
-    return ("Model: " + juce::String(inModelName)).toUpperCase();
+    return TRANS("Model: {size}").replace("{size}", TRANS(inModelName)).toUpperCase();
 }
 
 /** Sized for the longest label it can carry, so changing model does not move the bar around it. */
@@ -106,7 +106,7 @@ TopBar::TopBar(NeuralNoteAudioProcessor& inProcessor)
     mBackButton.setColour(NnFlatButton::iconColourId, nn::colours::textIcon);
     // onClick belongs to the main view: returning to the start also scrolls the timeline back,
     // which is not this component's to do.
-    add_transport(mBackButton, NeuralNoteTooltips::back);
+    add_transport(mBackButton, NeuralNoteTooltips::back());
 
     // One button showing whichever icon is the action available now: pause while it plays.
     mPlayPauseButton.setClickingTogglesState(true);
@@ -125,7 +125,7 @@ TopBar::TopBar(NeuralNoteAudioProcessor& inProcessor)
 
         syncTransportToggles();
     };
-    add_transport(mPlayPauseButton, NeuralNoteTooltips::play_pause);
+    add_transport(mPlayPauseButton, NeuralNoteTooltips::play_pause());
 
     mLoopButton.setClickingTogglesState(true);
     mLoopButton.setIcon(nn::icons::loopStroked, NnFlatButton::IconStyle::stroked, 16.0f);
@@ -133,7 +133,7 @@ TopBar::TopBar(NeuralNoteAudioProcessor& inProcessor)
     mLoopButton.setColour(NnFlatButton::iconColourId, nn::colours::textIcon);
     mLoopButton.setColour(NnFlatButton::iconOnColourId, nn::colours::accent);
     mLoopButton.setColour(NnFlatButton::backgroundOnColourId, nn::colours::accentFillActive());
-    add_transport(mLoopButton, NeuralNoteTooltips::loop);
+    add_transport(mLoopButton, NeuralNoteTooltips::loop());
 
     mFollowButton.setClickingTogglesState(true);
     mFollowButton.setIcon(nn::icons::followPlayheadStroked, NnFlatButton::IconStyle::stroked, 16.0f);
@@ -141,7 +141,7 @@ TopBar::TopBar(NeuralNoteAudioProcessor& inProcessor)
     mFollowButton.setColour(NnFlatButton::iconColourId, nn::colours::textIcon);
     mFollowButton.setColour(NnFlatButton::iconOnColourId, nn::colours::accent);
     mFollowButton.setColour(NnFlatButton::backgroundOnColourId, nn::colours::accentFillActive());
-    add_transport(mFollowButton, NeuralNoteTooltips::center);
+    add_transport(mFollowButton, NeuralNoteTooltips::center());
 
     mRecordButton.setClickingTogglesState(true);
     mRecordButton.setIcon(nn::icons::record, NnFlatButton::IconStyle::filled, 16.0f);
@@ -158,7 +158,7 @@ TopBar::TopBar(NeuralNoteAudioProcessor& inProcessor)
         updateEnablements();
     };
     mRecordButton.setToggleState(mProcessor.getState() == Recording, juce::dontSendNotification);
-    add_transport(mRecordButton, NeuralNoteTooltips::record);
+    add_transport(mRecordButton, NeuralNoteTooltips::record());
 
     addAndMakeVisible(mTimeDisplay);
 
@@ -168,21 +168,21 @@ TopBar::TopBar(NeuralNoteAudioProcessor& inProcessor)
     mModelButton.setColour(NnFlatButton::backgroundOnColourId, nn::colours::accentFillActive());
     mModelButton.setColour(NnFlatButton::textColourId, nn::colours::textButton);
     mModelButton.setColour(NnFlatButton::textOnColourId, nn::colours::accentText);
-    mModelButton.setTooltip(NeuralNoteTooltips::model);
+    mModelButton.setTooltip(NeuralNoteTooltips::model());
     mModelButton.setWantsKeyboardFocus(false);
     addAndMakeVisible(mModelButton);
     syncModelButton(false);
 
     mMixSlider.setColour(NnFlatSlider::trackColourId, nn::colours::faderTrackTop);
     mMixSlider.setColour(NnFlatSlider::fillColourId, nn::colours::mixSliderFill());
-    mMixSlider.setTooltip("Balance between the source audio and the synthesised transcription");
+    mMixSlider.setTooltip(TRANS("Balance between the source audio and the synthesised transcription"));
     mMixAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
         mProcessor.getAPVTS(), ParameterHelpers::getIdStr(ParameterHelpers::MixId), mMixSlider);
     addAndMakeVisible(mMixSlider);
 
     mMasterGainSlider.setColour(NnFlatSlider::trackColourId, nn::colours::faderTrackTop);
     mMasterGainSlider.setColour(NnFlatSlider::fillColourId, nn::colours::volumeFill);
-    mMasterGainSlider.setTooltip("Output level");
+    mMasterGainSlider.setTooltip(TRANS("Output level"));
     // The pill paints the dB readout, so it has to repaint with the fader.
     mMasterGainSlider.onValueChange = [this] { repaint(); };
     mMasterGainAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
@@ -191,7 +191,7 @@ TopBar::TopBar(NeuralNoteAudioProcessor& inProcessor)
 
     mMuteButton.setClickingTogglesState(true);
     mMuteButton.setIcon(nn::icons::speakerMuted, NnFlatButton::IconStyle::filled, 14.0f);
-    mMuteButton.setLabel("MUTE", nn::fonts::sectionHeader(), 0.09f);
+    mMuteButton.setLabel(TRANS("MUTE"), nn::fonts::sectionHeader(), 0.09f);
     mMuteButton.setPadding(11, 11, 7);
     mMuteButton.setColour(NnFlatButton::backgroundColourId, nn::colours::bgControl);
     mMuteButton.setColour(NnFlatButton::backgroundOnColourId, nn::colours::muteFill());
@@ -199,7 +199,7 @@ TopBar::TopBar(NeuralNoteAudioProcessor& inProcessor)
     mMuteButton.setColour(NnFlatButton::iconOnColourId, nn::colours::warn);
     mMuteButton.setColour(NnFlatButton::textColourId, nn::colours::textIcon);
     mMuteButton.setColour(NnFlatButton::textOnColourId, nn::colours::warn);
-    mMuteButton.setTooltip(NeuralNoteTooltips::mute);
+    mMuteButton.setTooltip(NeuralNoteTooltips::mute());
     mMuteButton.setWantsKeyboardFocus(false);
     mMuteAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ButtonAttachment>(
         mProcessor.getAPVTS(), ParameterHelpers::getIdStr(ParameterHelpers::MuteId), mMuteButton);
@@ -208,7 +208,7 @@ TopBar::TopBar(NeuralNoteAudioProcessor& inProcessor)
     mSettingsButton.setIcon(nn::icons::settingsStroked, NnFlatButton::IconStyle::stroked, 14.0f);
     mSettingsButton.setColour(NnFlatButton::backgroundColourId, nn::colours::bgControl);
     mSettingsButton.setColour(NnFlatButton::iconColourId, nn::colours::textIcon);
-    mSettingsButton.setTooltip(NeuralNoteTooltips::settings);
+    mSettingsButton.setTooltip(NeuralNoteTooltips::settings());
     mSettingsButton.setWantsKeyboardFocus(false);
     addAndMakeVisible(mSettingsButton);
 
@@ -223,7 +223,7 @@ void TopBar::resized()
     bounds.setLeft(nn::metrics::sidebarWidth - 1);
 
     const auto label_font = nn::fonts::pillLabel();
-    const int orig_width = juce::roundToInt(std::ceil(nn::trackedTextWidth("ORIG", label_font, LABEL_TRACKING)));
+    const int orig_width = juce::roundToInt(std::ceil(nn::trackedTextWidth(TRANS("ORIG"), label_font, LABEL_TRACKING)));
     const int midi_width = juce::roundToInt(std::ceil(nn::trackedTextWidth("MIDI", label_font, LABEL_TRACKING)));
 
     const int transport_width = 5 * nn::metrics::transportButtonW + 4 * TRANSPORT_GAP;
@@ -371,7 +371,7 @@ void TopBar::_paintMixPill(juce::Graphics& g, float inAlpha) const
     auto text_area = mMixPill.reduced(PILL_PADDING, 0).toFloat();
 
     g.setColour(nn::colours::textLabel.withMultipliedAlpha(inAlpha));
-    nn::drawTrackedText(g, "ORIG", font, text_area, juce::Justification::centredLeft, LABEL_TRACKING);
+    nn::drawTrackedText(g, TRANS("ORIG"), font, text_area, juce::Justification::centredLeft, LABEL_TRACKING);
 
     g.setColour(nn::colours::accentText.withMultipliedAlpha(inAlpha));
     nn::drawTrackedText(g, "MIDI", font, text_area, juce::Justification::centredRight, LABEL_TRACKING);

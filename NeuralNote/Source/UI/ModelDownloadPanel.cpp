@@ -4,6 +4,7 @@
 
 #include "ModelDownloadPanel.h"
 
+#include "ModelDirectoryMigration.h"
 #include "NeuralNoteTooltips.h"
 #include "NNFileUtils.h"
 #include "NnFonts.h"
@@ -44,23 +45,60 @@ constexpr int PERCENT_WIDTH = 32;
 
 constexpr int FOOTER_GAP = 10;
 constexpr int BUTTON_HEIGHT = 26;
+#if NEURALNOTE_ZHCN_STANDALONE
+constexpr int FOLDER_PATH_HEIGHT = 20;
+#endif
 constexpr float ICON_SIZE = 13.0f;
 constexpr float BAR_CORNER = 2.0f;
 constexpr int POLL_HZ = 10;
 
-const juce::String VERIFYING_CAPTION = "VERIFYING";
+constexpr auto VERIFYING_CAPTION = "VERIFYING";
 constexpr float CAPTION_TRACKING = 0.06f;
+
+#if NEURALNOTE_ZHCN_STANDALONE
+class FolderMoveWindow final : public juce::ThreadWithProgressWindow
+{
+public:
+    FolderMoveWindow(const juce::File& inFolder, juce::Component* inParent,
+                     std::function<void(ModelDirectoryMigration::Result)> inFinished)
+        : juce::ThreadWithProgressWindow(TRANS("Moving models"), true, true, -1, TRANS("Cancel"), inParent)
+        , folder(inFolder)
+        , finished(std::move(inFinished))
+    {
+        setProgress(0.0);
+    }
+
+    ~FolderMoveWindow() override { stopThread(-1); }
+
+    void run() override
+    {
+        result = ModelDirectoryMigration::moveTo(folder, [this] { return threadShouldExit(); },
+                                                  [this](double progress) { setProgress(progress); });
+    }
+
+    void threadComplete(bool) override
+    {
+        auto callback = std::move(finished);
+        callback(std::move(result));
+    }
+
+private:
+    juce::File folder;
+    ModelDirectoryMigration::Result result;
+    std::function<void(ModelDirectoryMigration::Result)> finished;
+};
+#endif
 
 /** Relative to the other sizes: they are the same model at three scales. */
 juce::String hintFor(ModelSize inModelSize)
 {
     switch (inModelSize) {
         case ModelSize::Small:
-            return "Fastest";
+            return TRANS("Fastest");
         case ModelSize::Medium:
-            return "Recommended";
+            return TRANS("Recommended");
         case ModelSize::Large:
-            return "Largest, slowest";
+            return TRANS("Largest, slowest");
     }
 
     return {};
@@ -119,7 +157,7 @@ ModelDownloadPanel::ModelDownloadPanel(NeuralNoteAudioProcessor& inProcessor)
         row->cancelButton.setIcon(
             nn::icons::crossStroked, NnFlatButton::IconStyle::stroked, nn::metrics::cancelGlyphSize);
         row->cancelButton.setCornerRadius(4.0f);
-        row->cancelButton.setTooltip(NeuralNoteTooltips::stop_model_download);
+        row->cancelButton.setTooltip(NeuralNoteTooltips::stop_model_download());
         row->cancelButton.setWantsKeyboardFocus(false);
         row->cancelButton.onClick = [this, size] { mProcessor.getModelDownloader().cancel(size); };
         addChildComponent(row->cancelButton);
@@ -129,7 +167,7 @@ ModelDownloadPanel::ModelDownloadPanel(NeuralNoteAudioProcessor& inProcessor)
 
     mCloseButton.setIcon(nn::icons::crossStroked, NnFlatButton::IconStyle::stroked, nn::metrics::cancelGlyphSize);
     mCloseButton.setCornerRadius(4.0f);
-    mCloseButton.setTooltip("Close");
+    mCloseButton.setTooltip(TRANS("Close"));
     mCloseButton.setWantsKeyboardFocus(false);
     mCloseButton.onClick = [this] {
         if (onCloseRequested != nullptr) {
@@ -138,20 +176,36 @@ ModelDownloadPanel::ModelDownloadPanel(NeuralNoteAudioProcessor& inProcessor)
     };
     addAndMakeVisible(mCloseButton);
 
-    mOpenFolderButton.setIcon(nn::icons::folderStroked, NnFlatButton::IconStyle::stroked, ICON_SIZE);
-    mOpenFolderButton.setLabel("Open models folder", nn::fonts::buttonLabel());
-    mOpenFolderButton.setPadding(10, 12, 7);
-    mOpenFolderButton.setCornerRadius(static_cast<float>(nn::metrics::controlCorner));
-    mOpenFolderButton.setColour(NnFlatButton::backgroundColourId, nn::colours::popupRowHover);
-    mOpenFolderButton.setColour(NnFlatButton::outlineColourId, nn::colours::popupBorder);
-    mOpenFolderButton.setColour(NnFlatButton::iconColourId, nn::colours::textIcon);
-    mOpenFolderButton.setColour(NnFlatButton::textColourId, nn::colours::textButton);
-    mOpenFolderButton.setWantsKeyboardFocus(false);
-    mOpenFolderButton.onClick = [] { NNFileUtils::openDirectory(NNFileUtils::getModelsDirectory()); };
-    addAndMakeVisible(mOpenFolderButton);
+    const auto styleFolderButton = [this](NnFlatButton& button, const juce::String& text) {
+        button.setIcon(nn::icons::folderStroked, NnFlatButton::IconStyle::stroked, ICON_SIZE);
+        button.setLabel(text, nn::fonts::buttonLabel());
+        button.setPadding(10, 12, 7);
+        button.setCornerRadius(static_cast<float>(nn::metrics::controlCorner));
+        button.setColour(NnFlatButton::backgroundColourId, nn::colours::popupRowHover);
+        button.setColour(NnFlatButton::outlineColourId, nn::colours::popupBorder);
+        button.setColour(NnFlatButton::iconColourId, nn::colours::textIcon);
+        button.setColour(NnFlatButton::textColourId, nn::colours::textButton);
+        button.setWantsKeyboardFocus(false);
+        addAndMakeVisible(button);
+    };
+    styleFolderButton(mOpenFolderButton, TRANS("Open models folder"));
+    mOpenFolderButton.onClick = [] {
+        // Show the destination of a redirected model directory in the file manager.
+        NNFileUtils::openDirectory(NNFileUtils::getModelsDirectory().getLinkedTarget());
+    };
+
+#if NEURALNOTE_ZHCN_STANDALONE
+    styleFolderButton(mChangeFolderButton, TRANS("Change model folder..."));
+    mChangeFolderButton.onClick = [this] { _chooseModelFolder(); };
+    mFolderPathLabel.setFont(nn::fonts::meta());
+    mFolderPathLabel.setBorderSize(juce::BorderSize<int>());
+    mFolderPathLabel.setColour(juce::Label::textColourId, nn::colours::textLabel);
+    addAndMakeVisible(mFolderPathLabel);
+#endif
 
     mHasInstalledModel = NNFileUtils::isAnyModelInstalled();
     _updateRows(true);
+    timerCallback();
 
     // Also while hidden: noticing the last checkpoint disappear is what brings the panel back.
     startTimerHz(POLL_HZ);
@@ -166,8 +220,13 @@ int ModelDownloadPanel::getIdealHeight()
 {
     const int num_rows = static_cast<int>(ALL_MODEL_SIZES.size());
 
-    return PAD_TOP + TITLE_HEIGHT + SUBTITLE_HEIGHT + HEADER_GAP + num_rows * ROW_HEIGHT + (num_rows - 1) * ROW_GAP
-           + FOOTER_GAP + BUTTON_HEIGHT + PAD_BOTTOM;
+    const int contentHeight = PAD_TOP + TITLE_HEIGHT + SUBTITLE_HEIGHT + HEADER_GAP + num_rows * ROW_HEIGHT
+                              + (num_rows - 1) * ROW_GAP + FOOTER_GAP + BUTTON_HEIGHT + PAD_BOTTOM;
+#if NEURALNOTE_ZHCN_STANDALONE
+    return contentHeight + FOLDER_PATH_HEIGHT;
+#else
+    return contentHeight;
+#endif
 }
 
 void ModelDownloadPanel::setCloseButtonVisible(bool inVisible)
@@ -186,10 +245,77 @@ void ModelDownloadPanel::timerCallback()
         repaint();
     }
 
+#if NEURALNOTE_ZHCN_STANDALONE
+    const auto path = NNFileUtils::getModelsDirectory();
+    if (path != mDisplayedFolder) {
+        mDisplayedFolder = path;
+        const auto actualPath = path.getLinkedTarget().getFullPathName();
+        mFolderPathLabel.setText(actualPath, juce::dontSendNotification);
+        mFolderPathLabel.setTooltip(actualPath);
+    }
+#endif
+
     if (installed_changed && onInstalledModelsChanged != nullptr) {
         onInstalledModelsChanged();
     }
 }
+
+#if NEURALNOTE_ZHCN_STANDALONE
+void ModelDownloadPanel::_chooseModelFolder()
+{
+    if (mFolderMove) {
+        return;
+    }
+    const auto current = NNFileUtils::getModelsDirectory().getLinkedTarget();
+    mFolderChooser = std::make_unique<juce::FileChooser>(TRANS("Choose a model folder"), current, juce::String(),
+                                                        true, false, this);
+    mFolderChooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
+        [safe = juce::Component::SafePointer<ModelDownloadPanel>(this)](const juce::FileChooser& chooser) {
+            if (safe == nullptr || chooser.getResults().isEmpty()) {
+                return;
+            }
+            const auto folder = chooser.getResult().getLinkedTarget();
+            const auto previous = NNFileUtils::getModelsDirectory().getLinkedTarget();
+            if (folder == previous) {
+                return;
+            }
+            const auto options = juce::MessageBoxOptions()
+                .withTitle(TRANS("Change model folder"))
+                .withMessage(TRANS("Move downloaded models to this folder?\n\n{path}")
+                                 .replace("{path}", folder.getFullPathName()))
+                .withButton(TRANS("Cancel"))
+                .withButton(TRANS("Move models"))
+                .withAssociatedComponent(safe.getComponent());
+            juce::NativeMessageBox::showAsync(options, [safe, folder](int button) {
+                if (safe != nullptr && button == 1) {
+                    safe->_moveModelFolder(folder);
+                }
+            });
+        });
+}
+
+void ModelDownloadPanel::_moveModelFolder(const juce::File& inFolder)
+{
+    if (mFolderMove) {
+        return;
+    }
+    if (mProcessor.getState() == Processing) {
+        juce::NativeMessageBox::showMessageBoxAsync(juce::MessageBoxIconType::NoIcon, TRANS("Change model folder"),
+            TRANS("Wait for the current transcription to finish before moving models."), this);
+        return;
+    }
+    mFolderMove = std::make_unique<FolderMoveWindow>(inFolder, this,
+        [this](ModelDirectoryMigration::Result result) {
+            mFolderMove.reset();
+            timerCallback();
+            if (result.message.isNotEmpty()) {
+                juce::NativeMessageBox::showMessageBoxAsync(juce::MessageBoxIconType::NoIcon,
+                    TRANS("Change model folder"), result.message, this);
+            }
+        });
+    mFolderMove->launchThread();
+}
+#endif
 
 bool ModelDownloadPanel::_updateRows(bool inForce)
 {
@@ -219,10 +345,11 @@ bool ModelDownloadPanel::_updateRows(bool inForce)
     for (auto& row: mRows) {
         const ModelDownloader::Status& status = row->status;
 
-        row->downloadButton.setLabel(status.phase == ModelDownloader::Phase::Failed ? "Retry"
-                                     : status.downloadedBytes > 0                   ? "Resume"
-                                                                                    : "Download",
+        row->downloadButton.setLabel(status.phase == ModelDownloader::Phase::Failed ? TRANS("Retry")
+                                     : status.downloadedBytes > 0                   ? TRANS("Resume")
+                                                                                    : TRANS("Download"),
                                      nn::fonts::buttonLabel());
+        row->downloadButton.setTooltip(status.errorMessage);
         row->downloadButton.setVisible(!row->isInstalled && !status.isBusy());
         row->cancelButton.setVisible(!row->isInstalled && status.phase == ModelDownloader::Phase::Downloading);
     }
@@ -260,8 +387,15 @@ void ModelDownloadPanel::resized()
 
     area.removeFromTop(FOOTER_GAP - ROW_GAP);
 
-    const int folder_width = mOpenFolderButton.getIdealWidth();
-    mOpenFolderButton.setBounds(area.removeFromTop(BUTTON_HEIGHT).withTrimmedLeft(CONTENT_X).withWidth(folder_width));
+#if NEURALNOTE_ZHCN_STANDALONE
+    mFolderPathLabel.setBounds(area.removeFromTop(FOLDER_PATH_HEIGHT).reduced(CONTENT_X, 0));
+#endif
+    auto actions = area.removeFromTop(BUTTON_HEIGHT).reduced(CONTENT_X, 0);
+    mOpenFolderButton.setBounds(actions.removeFromLeft(mOpenFolderButton.getIdealWidth()));
+#if NEURALNOTE_ZHCN_STANDALONE
+    actions.removeFromLeft(CONTROL_GAP);
+    mChangeFolderButton.setBounds(actions.removeFromLeft(mChangeFolderButton.getIdealWidth()));
+#endif
 }
 
 void ModelDownloadPanel::paint(juce::Graphics& g)
@@ -277,14 +411,14 @@ void ModelDownloadPanel::paint(juce::Graphics& g)
 
     g.setColour(nn::colours::textPrimary);
     g.setFont(nn::fonts::filename());
-    g.drawText(mHasInstalledModel ? "Transcription model" : "No transcription model installed",
+    g.drawText(mHasInstalledModel ? TRANS("Transcription model") : TRANS("No transcription model installed"),
                header.removeFromTop(TITLE_HEIGHT).withTrimmedRight(nn::metrics::cancelHitSize + CONTROL_GAP),
                juce::Justification::centredLeft,
                true);
 
     g.setColour(nn::colours::textLabel);
     g.setFont(nn::fonts::menuItem());
-    g.drawText(mHasInstalledModel ? "Tick the model to transcribe with." : "Download a model to start transcribing.",
+    g.drawText(mHasInstalledModel ? TRANS("Tick the model to transcribe with.") : TRANS("Download a model to start transcribing."),
                header.removeFromTop(SUBTITLE_HEIGHT),
                juce::Justification::centredLeft,
                true);
@@ -345,7 +479,7 @@ void ModelDownloadPanel::paint(juce::Graphics& g)
 
             g.setColour(nn::colours::progressText);
             nn::drawTrackedText(g,
-                                VERIFYING_CAPTION,
+                                TRANS(VERIFYING_CAPTION),
                                 nn::fonts::statusBar(),
                                 column.toFloat(),
                                 juce::Justification::centredRight,
@@ -359,7 +493,7 @@ void ModelDownloadPanel::paint(juce::Graphics& g)
                     : row.isInstalled ? nn::colours::popupItem
                                       : nn::colours::textLabel);
         g.setFont(row.isInUse ? nn::fonts::menuItemTicked() : nn::fonts::instrumentName());
-        g.drawText(modelSizeToDisplayName(row.modelSize),
+        g.drawText(TRANS(modelSizeToDisplayName(row.modelSize)),
                    text.withTrimmedTop(ROW_NAME_TOP).withHeight(ROW_LINE_HEIGHT),
                    juce::Justification::centredLeft,
                    true);
@@ -369,7 +503,9 @@ void ModelDownloadPanel::paint(juce::Graphics& g)
         const juce::String separator = "  " + nn::separatorDot() + "  ";
 
         const juce::String meta = failed ? status.errorMessage
-                                  : busy ? formatSize(status.downloadedBytes) + " of " + formatSize(status.totalBytes)
+                                  : busy ? TRANS("{received} of {total}")
+                                               .replace("{received}", formatSize(status.downloadedBytes))
+                                               .replace("{total}", formatSize(status.totalBytes))
                                          : formatSize(status.totalBytes) + separator + hintFor(row.modelSize);
 
         g.setColour(failed ? nn::colours::warn : nn::colours::textFaint);

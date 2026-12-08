@@ -11,16 +11,61 @@
 namespace NNFileUtils
 {
 
+namespace
+{
+juce::File applicationData()
+{
+    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory);
+}
+}
+
 juce::File getNeuralNoteDirectory()
 {
-    return juce::File::getSpecialLocation(juce::File::SpecialLocationType::userApplicationDataDirectory)
-        .getChildFile("NeuralNote");
+#if NEURALNOTE_ZHCN_STANDALONE
+    const auto customPath = juce::SystemStats::getEnvironmentVariable("NEURALNOTE_ZHCN_DATA_DIR", {});
+    if (juce::File::isAbsolutePath(customPath)) {
+        return juce::File(customPath);
+    }
+    return applicationData().getChildFile("NeuralNote zh-CN");
+#else
+    return applicationData().getChildFile("NeuralNote");
+#endif
 }
 
 juce::File getModelsDirectory()
 {
+#if NEURALNOTE_ZHCN_STANDALONE
+    struct Preference {
+        juce::CriticalSection lock;
+        juce::Time lastModified;
+        juce::String path;
+    };
+    static Preference preference;
+    const juce::ScopedLock guard(preference.lock);
+    const auto file = getModelsDirectoryPreferenceFile();
+    const auto modified = file.getLastModificationTime();
+    if (modified != preference.lastModified) {
+        preference.path = file.loadFileAsString().trimEnd();
+        preference.lastModified = modified;
+    }
+    if (juce::File::isAbsolutePath(preference.path)) {
+        return juce::File(preference.path);
+    }
+#endif
     return getNeuralNoteDirectory().getChildFile("models");
 }
+
+#if NEURALNOTE_ZHCN_STANDALONE
+juce::File getModelsDirectoryPreferenceFile()
+{
+    return getNeuralNoteDirectory().getChildFile("model-directory.txt");
+}
+
+juce::File getOriginalModelsDirectory()
+{
+    return applicationData().getChildFile("NeuralNote").getChildFile("models");
+}
+#endif
 
 juce::File getGlobalSettingsFile()
 {
@@ -44,7 +89,12 @@ juce::File getLogsDirectory()
 
 juce::File getMidiDragDirectory()
 {
-    return juce::File::getSpecialLocation(juce::File::SpecialLocationType::tempDirectory).getChildFile("neuralnote");
+    return juce::File::getSpecialLocation(juce::File::tempDirectory)
+#if NEURALNOTE_ZHCN_STANDALONE
+        .getChildFile("neuralnote-zh-cn");
+#else
+        .getChildFile("neuralnote");
+#endif
 }
 
 juce::File getDefaultMidiExportDirectory()
@@ -57,9 +107,24 @@ bool ensureDirectoryExists(const juce::File& inDirectory)
     return inDirectory.isDirectory() || inDirectory.createDirectory().wasOk();
 }
 
-juce::File getModelFile(ModelSize inModelSize)
+juce::File getModelDownloadFile(ModelSize inModelSize)
 {
     return getModelsDirectory().getChildFile(getModelManifestEntry(inModelSize).fileName);
+}
+
+juce::File getModelFile(ModelSize inModelSize)
+{
+    const auto localFile = getModelDownloadFile(inModelSize);
+#if NEURALNOTE_ZHCN_STANDALONE
+    const auto& entry = getModelManifestEntry(inModelSize);
+    if (localFile.getSize() != entry.numBytes) {
+        const auto originalFile = getOriginalModelsDirectory().getChildFile(entry.fileName);
+        if (originalFile.getSize() == entry.numBytes) {
+            return originalFile;
+        }
+    }
+#endif
+    return localFile;
 }
 
 bool isModelInstalled(ModelSize inModelSize)
@@ -94,10 +159,18 @@ std::optional<ModelSize> getInstalledModelSize(ModelSize inPreferred)
 
 juce::File getModelPartFile(ModelSize inModelSize)
 {
-    const ModelManifestEntry& entry = getModelManifestEntry(inModelSize);
+    return getModelsDirectory().getChildFile(getModelPartFileName(inModelSize));
+}
 
-    return getModelsDirectory().getChildFile(juce::String(entry.fileName) + "."
-                                             + juce::String(entry.sha256).substring(0, 8) + ".part");
+juce::String getModelPartFileName(ModelSize inModelSize)
+{
+    const ModelManifestEntry& entry = getModelManifestEntry(inModelSize);
+    return juce::String(entry.fileName) + "." + juce::String(entry.sha256).substring(0, 8) + ".part";
+}
+
+juce::String getModelDownloadLockName(ModelSize inModelSize)
+{
+    return "NeuralNoteModelDownload_" + juce::String(modelSizeToString(inModelSize));
 }
 
 void openDirectory(const juce::File& inDirectory)

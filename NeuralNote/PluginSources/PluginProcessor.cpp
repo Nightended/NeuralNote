@@ -2,6 +2,7 @@
 #include "PluginEditor.h"
 
 #include "ComputeDevices.h"
+#include "NnLocalization.h"
 
 NeuralNoteAudioProcessor::NeuralNoteAudioProcessor()
     : mAPVTS(*this, nullptr, NnId::ParametersId, ParameterHelpers::createParameterLayout())
@@ -245,5 +246,6 @@ void NeuralNoteAudioProcessor::_updateValueTree(const ValueTree& inNewState)
 
 AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
+    nn::localization::initialise();
     return new NeuralNoteAudioProcessor();
 }

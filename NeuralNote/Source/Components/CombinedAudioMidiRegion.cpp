@@ -102,8 +102,8 @@ bool CombinedAudioMidiRegion::loadAudioFile(const String& inPath)
                             + juce::File(inPath).getFileExtension() + ").");
         juce::NativeMessageBox::showMessageBoxAsync(
             juce::MessageBoxIconType::NoIcon,
-            "Could not load the file.",
-            "Check your file format (Accepted formats: " + supported_format_string + ").");
+            TRANS("Could not load the file."),
+            TRANS("Check your file format (Accepted formats: {formats}).").replace("{formats}", supported_format_string));
         return false;
     }
 

@@ -48,7 +48,7 @@ VisualizationPanel::VisualizationPanel(NeuralNoteAudioProcessor* processor)
     mTranscribeButton.setColour(NnFlatButton::outlineColourId, nn::colours::ctaBorder);
     mTranscribeButton.setColour(NnFlatButton::iconColourId, nn::colours::ctaText);
     mTranscribeButton.setColour(NnFlatButton::textColourId, nn::colours::ctaText);
-    mTranscribeButton.setTooltip(NeuralNoteTooltips::transcribe);
+    mTranscribeButton.setTooltip(NeuralNoteTooltips::transcribe());
     mTranscribeButton.onClick = [this] { mProcessor->getTranscriptionManager()->startTranscription(); };
     addChildComponent(mTranscribeButton);
 
@@ -201,10 +201,9 @@ void VisualizationPanel::_layOutTranscribeButton()
     const auto instrument_count =
         state == AudioLoaded ? static_cast<int>(InstrumentSelection::get(mProcessor->getValueTree()).size()) : 0;
 
-    mTranscribeButton.setLabel(instrument_count == 0 ? juce::String("Transcribe")
-                               : instrument_count == 1
-                                   ? juce::String("Transcribe 1 instrument")
-                                   : "Transcribe " + juce::String(instrument_count) + " instruments",
+    mTranscribeButton.setLabel(instrument_count == 0 ? TRANS("Transcribe")
+                               : instrument_count == 1 ? TRANS("Transcribe 1 instrument")
+                               : TRANS("Transcribe {count} instruments").replace("{count}", juce::String(instrument_count)),
                                nn::fonts::buttonLabel());
 
     mTranscribeButton.setBounds(roll.withSizeKeepingCentre(mTranscribeButton.getIdealWidth(), nn::metrics::ctaHeight));

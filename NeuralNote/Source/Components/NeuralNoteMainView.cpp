@@ -11,6 +11,7 @@
 #include "NNFileUtils.h"
 #include "NnFonts.h"
 #include "NnGlobalSettings.h"
+#include "NnLocalization.h"
 #include "NnLogger.h"
 #include "NnLook.h"
 #include "PluginEditor.h"
@@ -236,9 +237,27 @@ void NeuralNoteMainView::_buildSettingsMenu()
 
     int item_id = 0;
 
+#if NEURALNOTE_ZHCN_STANDALONE
+    PopupMenu languageMenu;
+    const bool preferredChinese = nn::localization::prefersChinese();
+    for (const bool chinese: {true, false}) {
+        auto item = PopupMenu::Item(chinese ? TRANS("Simplified Chinese") : TRANS("English"));
+        item.setID(++item_id);
+        item.setTicked(chinese == preferredChinese);
+        item.setAction([chinese, preferredChinese] {
+            if (chinese != preferredChinese) {
+                nn::localization::setPreferredLanguage(chinese);
+            }
+        });
+        languageMenu.addItem(std::move(item));
+    }
+    mSettingsMenu->addSubMenu(TRANS("Language"), languageMenu);
+    mSettingsMenu->addSeparator();
+#endif
+
     // Applies from the next transcription: the model is loaded per run.
     PopupMenu device_menu;
-    String device_menu_name = "Compute device";
+    String device_menu_name = TRANS("Compute device");
 
     if (const std::vector<msl::Device>* devices = ComputeDevices::tryGet()) {
         // Against the model a transcription would load. Only devices an earlier load tried are marked.
@@ -274,8 +293,8 @@ void NeuralNoteMainView::_buildSettingsMenu()
             device_menu.addItem(device_item);
         };
 
-        const String auto_label =
-            "Auto (" + String(ComputeDevices::label(*devices, ComputeDevices::autoIndex(*devices, support))) + ")";
+        const String auto_label = TRANS("Auto ({device})").replace(
+            "{device}", ComputeDevices::label(*devices, ComputeDevices::autoIndex(*devices, support)));
         const auto selected = ComputeDevices::resolve(*devices, NnGlobalSettings::getComputeDevice());
         device_menu_name +=
             ": " + (selected.has_value() ? String(ComputeDevices::label(*devices, *selected)) : auto_label);
@@ -289,8 +308,8 @@ void NeuralNoteMainView::_buildSettingsMenu()
             const bool created = !support.has_value() || !(*support)[i].has_value() || (*support)[i]->created();
 
             add_device_item(is_supported(i) ? device_label
-                            : created       ? device_label + " (not supported)"
-                                            : device_label + " (unavailable)",
+                            : created ? TRANS("{device} (not supported)").replace("{device}", device_label)
+                                      : TRANS("{device} (unavailable)").replace("{device}", device_label),
                             i,
                             ComputeDevices::choiceFor(*devices, i),
                             is_supported(i));
@@ -298,7 +317,7 @@ void NeuralNoteMainView::_buildSettingsMenu()
     }
 
     else {
-        auto detecting_item = PopupMenu::Item("Detecting devices...");
+        auto detecting_item = PopupMenu::Item(TRANS("Detecting devices..."));
         detecting_item.setID(++item_id);
         detecting_item.setEnabled(false);
         mSettingsMenuItemsShouldBeEnabled.emplace_back(detecting_item.itemID, [] { return false; });
@@ -308,7 +327,7 @@ void NeuralNoteMainView::_buildSettingsMenu()
     mSettingsMenu->addSubMenu(device_menu_name, device_menu);
     mSettingsMenu->addSeparator();
 
-    auto tooltip_visibility_item = PopupMenu::Item("Show tooltips");
+    auto tooltip_visibility_item = PopupMenu::Item(TRANS("Show tooltips"));
     tooltip_visibility_item.setID(++item_id);
     tooltip_visibility_item.setEnabled(true);
     mSettingsMenuItemsShouldBeTicked.emplace_back(tooltip_visibility_item.itemID,
@@ -345,9 +364,9 @@ void NeuralNoteMainView::_buildSettingsMenu()
         scale_menu.addItem(scale_item);
     }
 
-    mSettingsMenu->addSubMenu("Window size", scale_menu);
+    mSettingsMenu->addSubMenu(TRANS("Window size"), scale_menu);
 
-    auto reset_zoom_item = PopupMenu::Item("Reset piano roll zoom");
+    auto reset_zoom_item = PopupMenu::Item(TRANS("Reset piano roll zoom"));
     reset_zoom_item.setID(++item_id);
     reset_zoom_item.setTicked(false);
     reset_zoom_item.setAction([this] {
@@ -366,7 +385,7 @@ void NeuralNoteMainView::_buildSettingsMenu()
     for (const auto& [mode, label]:
          {std::pair {MidiOverflowMode::ReuseChannels, "Reuse the last channels"},
           std::pair {MidiOverflowMode::DropExtraInstruments, "Drop the extra instruments"}}) {
-        auto overflow_item = PopupMenu::Item(label);
+        auto overflow_item = PopupMenu::Item(TRANS(label));
         overflow_item.setID(++item_id);
         overflow_item.setEnabled(true);
         mSettingsMenuItemsShouldBeTicked.emplace_back(overflow_item.itemID, [this, item_mode = mode] {
@@ -382,14 +401,14 @@ void NeuralNoteMainView::_buildSettingsMenu()
         overflow_menu.addItem(overflow_item);
     }
 
-    mSettingsMenu->addSubMenu("MIDI export on channel overflow", overflow_menu);
+    mSettingsMenu->addSubMenu(TRANS("MIDI export on channel overflow"), overflow_menu);
 
 #if JUCE_WINDOWS
     mSettingsMenu->addSeparator();
 
     PopupMenu crash_menu;
 
-    auto crash_reports_item = PopupMenu::Item("Enable crash reports");
+    auto crash_reports_item = PopupMenu::Item(TRANS("Enable crash reports"));
     crash_reports_item.setID(++item_id);
     crash_reports_item.setEnabled(true);
     mSettingsMenuItemsShouldBeTicked.emplace_back(crash_reports_item.itemID,
@@ -402,13 +421,13 @@ void NeuralNoteMainView::_buildSettingsMenu()
     });
     crash_menu.addItem(crash_reports_item);
 
-    auto open_crash_reports_item = PopupMenu::Item("Open crash reports folder");
+    auto open_crash_reports_item = PopupMenu::Item(TRANS("Open crash reports folder"));
     open_crash_reports_item.setID(++item_id);
     open_crash_reports_item.setEnabled(true);
     open_crash_reports_item.setAction([] { NNFileUtils::openDirectory(NNFileUtils::getCrashReportsDirectory()); });
     crash_menu.addItem(open_crash_reports_item);
 
-    mSettingsMenu->addSubMenu("Crash reports", crash_menu);
+    mSettingsMenu->addSubMenu(TRANS("Crash reports"), crash_menu);
 #endif
 
     mSettingsMenu->addSeparator();
@@ -420,7 +439,7 @@ void NeuralNoteMainView::_buildSettingsMenu()
                                       std::pair {NnLogger::Level::Info, "Info"},
                                       std::pair {NnLogger::Level::Warning, "Warning"},
                                       std::pair {NnLogger::Level::Error, "Error"}}) {
-        auto level_item = PopupMenu::Item(label);
+        auto level_item = PopupMenu::Item(TRANS(label));
         level_item.setID(++item_id);
         level_item.setEnabled(true);
         mSettingsMenuItemsShouldBeTicked.emplace_back(
@@ -434,17 +453,17 @@ void NeuralNoteMainView::_buildSettingsMenu()
         log_level_menu.addItem(level_item);
     }
 
-    logs_menu.addSubMenu("Log level", log_level_menu);
+    logs_menu.addSubMenu(TRANS("Log level"), log_level_menu);
 
-    auto open_logs_item = PopupMenu::Item("Open logs folder");
+    auto open_logs_item = PopupMenu::Item(TRANS("Open logs folder"));
     open_logs_item.setID(++item_id);
     open_logs_item.setEnabled(true);
     open_logs_item.setAction([] { NNFileUtils::openDirectory(NNFileUtils::getLogsDirectory()); });
     logs_menu.addItem(open_logs_item);
 
-    mSettingsMenu->addSubMenu("Logs", logs_menu);
+    mSettingsMenu->addSubMenu(TRANS("Logs"), logs_menu);
 
-    auto check_updates_item = PopupMenu::Item("Check for updates");
+    auto check_updates_item = PopupMenu::Item(TRANS("Check for updates"));
     check_updates_item.setID(++item_id);
     check_updates_item.setEnabled(true);
     check_updates_item.setTicked(false);

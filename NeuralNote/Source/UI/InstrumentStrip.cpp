@@ -43,15 +43,15 @@ InstrumentStrip::InstrumentStrip(InstrumentMixer& inMixer, int inProgram)
     setup_toggle(mMuteButton, nn::colours::muteFill(), nn::colours::warn);
     setup_toggle(mSoloButton, nn::colours::accentFillToggle(), nn::colours::accentText);
 
-    mMuteButton.setTooltip("Mute this instrument");
+    mMuteButton.setTooltip(TRANS("Mute this instrument"));
     mMuteButton.onClick = [this] { mMixer.setMuted(mProgram, mMuteButton.getToggleState()); };
 
-    mSoloButton.setTooltip("Solo this instrument");
+    mSoloButton.setTooltip(TRANS("Solo this instrument"));
     mSoloButton.onClick = [this] { mMixer.setSoloed(mProgram, mSoloButton.getToggleState()); };
 
     mFader.setRange(MIN_INF_GAIN_DB, MAX_GAIN_DB, 0.1);
     mFader.setDoubleClickReturnValue(true, 0.0);
-    mFader.setTooltip("Level for this instrument");
+    mFader.setTooltip(TRANS("Level for this instrument"));
     // Repainted here rather than off a mixer change message: gain does not broadcast, and this
     // strip's dB readout is the only thing in the window that draws it.
     mFader.onValueChange = [this] {
@@ -195,7 +195,7 @@ void InstrumentStrip::paint(juce::Graphics& g)
 
     g.setColour((muted ? nn::colours::textLabel : nn::colours::textStrong).withMultipliedAlpha(alpha));
     g.setFont(name_font);
-    g.drawText(mEntry.name, name_area, juce::Justification::centredLeft, true);
+    g.drawText(TRANS(mEntry.name), name_area, juce::Justification::centredLeft, true);
 
     const auto meta_font = nn::fonts::meta();
     const auto meta_area = text_area.withTrimmedTop(META_GAP).withHeight(juce::roundToInt(meta_font.getHeight()));
@@ -205,11 +205,12 @@ void InstrumentStrip::paint(juce::Graphics& g)
     juce::String meta;
 
     if (!mEntry.hasNotes()) {
-        meta = mTranscriptionFinished ? "no notes" : juce::String();
+        meta = mTranscriptionFinished ? TRANS("no notes") : juce::String();
     } else if (mEntry.program == msl::DRUM_PROGRAM) {
-        meta = juce::String(mEntry.noteCount) + " hits" + separator + "kit map";
+        meta = TRANS("{count} hits").replace("{count}", juce::String(mEntry.noteCount)) + separator + TRANS("kit map");
     } else {
-        meta = juce::String(mEntry.noteCount) + " notes" + separator + nn::midiNoteName(mEntry.lowestPitch) + "-"
+        meta = TRANS("{count} notes").replace("{count}", juce::String(mEntry.noteCount))
+               + separator + nn::midiNoteName(mEntry.lowestPitch) + "-"
                + nn::midiNoteName(mEntry.highestPitch);
     }
 

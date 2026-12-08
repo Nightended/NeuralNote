@@ -12,8 +12,8 @@
 
 namespace
 {
-const juce::String TITLE = "ADD INSTRUMENT";
-const juce::String FOOTER = "TICK TO INCLUDE IN TRANSCRIPTION";
+constexpr auto TITLE = "ADD INSTRUMENT";
+constexpr auto FOOTER = "TICK TO INCLUDE IN TRANSCRIPTION";
 
 constexpr float TITLE_TRACKING = 0.13f;
 constexpr float FOOTER_TRACKING = 0.04f;
@@ -27,10 +27,10 @@ InstrumentMenu::InstrumentMenu(NeuralNoteAudioProcessor& inProcessor)
 {
     // Nothing is selected by default and that means the model chooses, which is worth naming rather
     // than leaving as the state you get by unticking everything.
-    mEntries.push_back({"Automatic (any instrument)", std::nullopt});
+    mEntries.push_back({TRANS("Automatic (any instrument)"), std::nullopt});
 
     for (const msl::InstrumentGroup group: msl::allInstrumentGroups()) {
-        mEntries.push_back({instrumentDisplayForGroup(group).name, group});
+        mEntries.push_back({TRANS(instrumentDisplayForGroup(group).name), group});
     }
 
     mViewport.setViewedComponent(&mRowList, false);
@@ -84,7 +84,7 @@ void InstrumentMenu::paint(juce::Graphics& g)
 
     g.setColour(nn::colours::popupTitle);
     nn::drawTrackedText(g,
-                        TITLE,
+                        TRANS(TITLE),
                         nn::fonts::sectionHeader(),
                         header.reduced(nn::metrics::menuPadX, 0).toFloat(),
                         juce::Justification::centredLeft,
@@ -113,7 +113,7 @@ void InstrumentMenu::paint(juce::Graphics& g)
 
     g.setColour(nn::colours::textFainter);
     nn::drawTrackedText(g,
-                        FOOTER,
+                        TRANS(FOOTER),
                         nn::fonts::meta(),
                         footer.reduced(nn::metrics::menuPadX, 0).toFloat(),
                         juce::Justification::centredLeft,

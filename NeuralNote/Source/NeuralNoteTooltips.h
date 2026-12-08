@@ -11,41 +11,41 @@ namespace NeuralNoteTooltips
 {
 // Controls
 
-const String record = "Record | r";
+inline String record() { return TRANS("Record | r"); }
 
-const String clear = "Clear transcription, then audio | Shift + Backspace\nDiscards a running transcription";
+inline String clear() { return TRANS("Clear transcription, then audio | Shift + Backspace\nDiscards a running transcription"); }
 
-const String play_pause = "Play / Pause | Space";
+inline String play_pause() { return TRANS("Play / Pause | Space"); }
 
-const String back = "Go to start | Shift + Space";
+inline String back() { return TRANS("Go to start | Shift + Space"); }
 
-const String center = "Center playhead | c";
+inline String center() { return TRANS("Center playhead | c"); }
 
-const String loop = "Loop | l";
+inline String loop() { return TRANS("Loop | l"); }
 
-const String settings = "Settings";
+inline String settings() { return TRANS("Settings"); }
 
-const String mute = "Mute / Unmute input | m";
+inline String mute() { return TRANS("Mute / Unmute input | m"); }
 
-const String pause_transcription = "Pause transcription. What is transcribed so far is kept";
+inline String pause_transcription() { return TRANS("Pause transcription. What is transcribed so far is kept"); }
 
-const String resume_transcription = "Resume transcription";
+inline String resume_transcription() { return TRANS("Resume transcription"); }
 
-const String model = "Choose the transcription model, or download another";
+inline String model() { return TRANS("Choose the transcription model, or download another"); }
 
-const String stop_model_download = "Stop the download. Starting it again resumes where it stopped";
+inline String stop_model_download() { return TRANS("Stop the download. Starting it again resumes where it stopped"); }
 
-const String transcribe = "Transcribe the loaded audio";
+inline String transcribe() { return TRANS("Transcribe the loaded audio"); }
 
-const String load_audio = "Load an audio file";
+inline String load_audio() { return TRANS("Load an audio file"); }
 
-const String add_instrument = "Restrict the transcription to chosen instruments";
+inline String add_instrument() { return TRANS("Restrict the transcription to chosen instruments"); }
 
-const String export_tempo = "Set export tempo for midi file";
+inline String export_tempo() { return TRANS("Set export tempo for midi file"); }
 
-const String source_audio_level = "Set source audio level";
+inline String source_audio_level() { return TRANS("Set source audio level"); }
 
-const String internal_synth_level = "Set internal synth level";
+inline String internal_synth_level() { return TRANS("Set internal synth level"); }
 
 } // namespace NeuralNoteTooltips
 
