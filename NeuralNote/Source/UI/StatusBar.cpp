@@ -54,7 +54,7 @@ StatusBar::StatusBar(NeuralNoteAudioProcessor& inProcessor)
     mZoomSlider.setColour(NnFlatSlider::trackColourId, nn::colours::zoomTrack);
     mZoomSlider.setColour(NnFlatSlider::fillColourId, nn::colours::zoomFill);
     mZoomSlider.setColour(NnFlatSlider::thumbColourId, nn::colours::zoomThumb);
-    mZoomSlider.setTooltip("Piano roll vertical zoom");
+    mZoomSlider.setTooltip(TRANS("Piano roll vertical zoom"));
     mZoomSlider.setWantsKeyboardFocus(false);
     mZoomSlider.onValueChange = [this] {
         if (onVerticalZoomChange != nullptr) {
@@ -112,13 +112,15 @@ void StatusBar::paint(juce::Graphics& g)
     const InstrumentMixer* mixer = mProcessor.getInstrumentMixer();
     const auto num_instruments = static_cast<int>(mixer->getEntries().size());
 
-    juce::StringArray segments {juce::String(num_instruments) + (num_instruments == 1 ? " instrument" : " instruments"),
-                                juce::String(mixer->getTotalNoteCount()) + " notes"};
+    juce::StringArray segments {
+        num_instruments == 1 ? TRANS("1 instrument")
+                             : TRANS("{count} instruments").replace("{count}", juce::String(num_instruments)),
+        TRANS("{count} notes").replace("{count}", juce::String(mixer->getTotalNoteCount()))};
 
     // The model that produced these notes, which need not be the one selected now.
     if (const auto model_size = mProcessor.getTranscriptionManager()->getTranscriptionModelSize();
         mProcessor.hasTranscription() && model_size.has_value()) {
-        segments.add(juce::String(modelSizeToDisplayName(*model_size)) + " model");
+        segments.add(TRANS("{size} model").replace("{size}", TRANS(modelSizeToDisplayName(*model_size))));
     }
 
     // The range and the duration sit with the counts rather than at the far right, which the zoom
@@ -131,7 +133,7 @@ void StatusBar::paint(juce::Graphics& g)
     const double duration = mProcessor.getSourceAudioManager()->getAudioSampleDuration();
 
     if (duration > 0.0) {
-        segments.add(juce::String(duration, 2) + " s");
+        segments.add(TRANS("{duration} s").replace("{duration}", juce::String(duration, 2)));
     }
 
     drawSegments(g, segments, getLocalBounds().reduced(PADDING_SIDE, 0));

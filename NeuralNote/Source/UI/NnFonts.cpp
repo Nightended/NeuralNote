@@ -5,11 +5,37 @@
 #include "NnFonts.h"
 
 #include "BinaryData.h"
+#include "NnLocalization.h"
 
 namespace nn::fonts
 {
 namespace
 {
+#if NEURALNOTE_ZHCN_STANDALONE
+    juce::Typeface::Ptr chineseRegular()
+    {
+        static const auto face = juce::Typeface::createSystemTypefaceFor(BinaryData::NnChineseRegular_ttf,
+                                                                         BinaryData::NnChineseRegular_ttfSize);
+        return face;
+    }
+
+    juce::Typeface::Ptr chineseSemibold()
+    {
+        static const auto face = juce::Typeface::createSystemTypefaceFor(BinaryData::NnChineseSemibold_ttf,
+                                                                         BinaryData::NnChineseSemibold_ttfSize);
+        return face;
+    }
+#endif
+
+    juce::Font withFallbacks(juce::Typeface::Ptr inFace, float inSizePx)
+    {
+        auto options = juce::FontOptions(inFace);
+#if JUCE_WINDOWS
+        options = options.withFallbacks({"Microsoft YaHei UI", "Microsoft YaHei", "SimHei"});
+#endif
+        return juce::Font(options).withPointHeight(inSizePx);
+    }
+
     juce::Typeface::Ptr interRegular()
     {
         static const auto face =
@@ -82,14 +108,29 @@ namespace
     }
 } // namespace
 
+void initialiseChineseDefault()
+{
+#if NEURALNOTE_ZHCN_STANDALONE
+    juce::LookAndFeel::getDefaultLookAndFeel().setDefaultSansSerifTypeface(chineseRegular());
+#endif
+}
+
 juce::Font sans(float inSizePx, int inWeight)
 {
-    return juce::Font(juce::FontOptions(sansFace(inWeight))).withPointHeight(inSizePx);
+#if NEURALNOTE_ZHCN_STANDALONE
+    if (nn::localization::isChinese()) {
+        const auto face = inWeight >= 600 ? chineseSemibold() : chineseRegular();
+        if (face != nullptr) {
+            return withFallbacks(face, inSizePx);
+        }
+    }
+#endif
+    return withFallbacks(sansFace(inWeight), inSizePx);
 }
 
 juce::Font mono(float inSizePx, int inWeight)
 {
-    return juce::Font(juce::FontOptions(monoFace(inWeight))).withPointHeight(inSizePx);
+    return withFallbacks(monoFace(inWeight), inSizePx);
 }
 
 // A macro would hide what these are; each is one cached Font, and the comment in the header says
@@ -170,19 +211,19 @@ juce::Font pillLabel()
 
 juce::Font statusBar()
 {
-    static const auto font = mono(9.5f, 400);
+    static const auto font = nn::localization::isChinese() ? sans(10.0f, 400) : mono(9.5f, 400);
     return font;
 }
 
 juce::Font meta()
 {
-    static const auto font = mono(9.0f, 400);
+    static const auto font = nn::localization::isChinese() ? sans(9.5f, 400) : mono(9.0f, 400);
     return font;
 }
 
 juce::Font metaStrong()
 {
-    static const auto font = mono(9.0f, 600);
+    static const auto font = nn::localization::isChinese() ? sans(9.5f, 600) : mono(9.0f, 600);
     return font;
 }
 

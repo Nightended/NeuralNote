@@ -78,12 +78,24 @@ private:
     /** @return The index of the row under inPosition, or -1. */
     int _rowAt(juce::Point<int> inPosition) const;
 
+#if NEURALNOTE_ZHCN_STANDALONE
+    void _chooseModelFolder();
+    void _moveModelFolder(const juce::File& inFolder);
+#endif
+
     NeuralNoteAudioProcessor& mProcessor;
 
     std::array<std::unique_ptr<Row>, ALL_MODEL_SIZES.size()> mRows;
 
     NnFlatButton mCloseButton {"CloseModelPanel"};
     NnFlatButton mOpenFolderButton {"OpenModelsFolder"};
+#if NEURALNOTE_ZHCN_STANDALONE
+    NnFlatButton mChangeFolderButton {"ChangeModelsFolder"};
+    juce::Label mFolderPathLabel;
+    juce::File mDisplayedFolder;
+    std::unique_ptr<juce::FileChooser> mFolderChooser;
+    std::unique_ptr<juce::ThreadWithProgressWindow> mFolderMove;
+#endif
 
     bool mHasInstalledModel = false;
     int mHoveredRow = -1;

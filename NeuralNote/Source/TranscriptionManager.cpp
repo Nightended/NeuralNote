@@ -220,21 +220,22 @@ void TranscriptionManager::_handleFinishedJob()
     }
 
     if (mJobOutcome == Outcome::Failed) {
-        String message = reason.isEmpty() ? String("The transcription model could not be loaded or run.")
-                                          : "The transcription model could not be loaded or run: " + reason + ".";
+        String message = reason.isEmpty() ? TRANS("The transcription model could not be loaded or run.")
+                                          : TRANS("The transcription model could not be loaded or run: {reason}.")
+                                                .replace("{reason}", reason);
 
         if (keep) {
-            message += " What was transcribed so far is kept, and can be resumed.";
+            message += TRANS(" What was transcribed so far is kept, and can be resumed.");
         }
 
-        NativeMessageBox::showMessageBoxAsync(MessageBoxIconType::NoIcon, "Transcription failed.", message);
+        NativeMessageBox::showMessageBoxAsync(MessageBoxIconType::NoIcon, TRANS("Transcription failed."), message);
     }
 
     if (mJobOutcome == Outcome::CannotResume) {
         NativeMessageBox::showMessageBoxAsync(MessageBoxIconType::NoIcon,
-                                              "Transcription could not be resumed.",
-                                              "The paused transcription does not match the loaded audio. "
-                                              "Transcribe again to start over.");
+                                              TRANS("Transcription could not be resumed."),
+                                              TRANS("The paused transcription does not match the loaded audio. "
+                                                    "Transcribe again to start over."));
     }
 }
 
@@ -438,11 +439,12 @@ void TranscriptionManager::resumeTranscription()
 
     // Another checkpoint would continue another model's transcription.
     if (!NNFileUtils::isModelInstalled(*mTranscriptionModelSize)) {
-        const String message = "This transcription was started with the "
-                               + String(modelSizeToDisplayName(*mTranscriptionModelSize))
-                               + " model. Download it from the model menu to resume.";
-        NnLogger::write(NnLogger::Level::Warning, "TranscriptionManager: Model not installed. " + message);
-        NativeMessageBox::showMessageBoxAsync(MessageBoxIconType::NoIcon, "Model not installed.", message);
+        const auto* modelName = modelSizeToDisplayName(*mTranscriptionModelSize);
+        const String message = TRANS("This transcription was started with the {size} model. "
+                                     "Download it from the model menu to resume.")
+                                   .replace("{size}", TRANS(modelName));
+        NnLogger::write(NnLogger::Level::Warning, "TranscriptionManager: Model not installed: " + String(modelName));
+        NativeMessageBox::showMessageBoxAsync(MessageBoxIconType::NoIcon, TRANS("Model not installed."), message);
         return;
     }
 

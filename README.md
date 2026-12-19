@@ -1,5 +1,7 @@
 # NeuralNote <img align="right" src="NeuralNote/Assets/Logo/neuralnote-1024.png" width="100" />
 
+[简体中文 README · Windows x64 独立中文版](docs/README-zh-CN.md)
+
 NeuralNote is the audio plugin that brings **state-of-the-art audio-to-MIDI transcription** into your favorite Digital
 Audio Workstation. See the [website](https://neuralnote.co/).
 

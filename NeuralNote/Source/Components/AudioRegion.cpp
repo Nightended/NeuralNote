@@ -33,14 +33,14 @@ AudioRegion::AudioRegion(NeuralNoteAudioProcessor* processor, double inBaseNumPi
     addAndMakeVisible(mPlayhead);
 
     mLoadButton.setIcon(nn::icons::folderStroked, NnFlatButton::IconStyle::stroked, 14.0f);
-    mLoadButton.setLabel("Load audio file", nn::fonts::buttonLabel());
+    mLoadButton.setLabel(TRANS("Load audio file"), nn::fonts::buttonLabel());
     mLoadButton.setPadding(nn::metrics::loadPadX, nn::metrics::loadPadX, nn::metrics::loadGap);
     mLoadButton.setCornerRadius(nn::metrics::controlCorner);
     mLoadButton.setColour(NnFlatButton::backgroundColourId, nn::colours::accentFillButton());
     mLoadButton.setColour(NnFlatButton::outlineColourId, nn::colours::ctaBorder);
     mLoadButton.setColour(NnFlatButton::iconColourId, nn::colours::ctaText);
     mLoadButton.setColour(NnFlatButton::textColourId, nn::colours::ctaText);
-    mLoadButton.setTooltip(NeuralNoteTooltips::load_audio);
+    mLoadButton.setTooltip(NeuralNoteTooltips::load_audio());
     mLoadButton.onClick = [this] { _openFileChooser(); };
     addChildComponent(mLoadButton);
 
@@ -94,7 +94,7 @@ void AudioRegion::paint(Graphics& g)
 
     g.setColour(nn::colours::textScale);
     nn::drawTrackedText(g,
-                        "MIX WAVEFORM",
+                        TRANS("MIX WAVEFORM"),
                         nn::fonts::meta(),
                         juce::Rectangle<float>(CORNER_LABEL_INSET, CORNER_LABEL_INSET, 200.0f, 12.0f),
                         juce::Justification::topLeft,
@@ -188,7 +188,7 @@ void AudioRegion::_paintDropZone(Graphics& g) const
 
     g.setColour(nn::colours::textScale);
     nn::drawTrackedText(
-        g, "OR DROP A FILE HERE", nn::fonts::meta(), hint.toFloat(), juce::Justification::centred, DROP_HINT_TRACKING);
+        g, TRANS("OR DROP A FILE HERE"), nn::fonts::meta(), hint.toFloat(), juce::Justification::centred, DROP_HINT_TRACKING);
 }
 
 void AudioRegion::_openFileChooser()
@@ -201,7 +201,7 @@ void AudioRegion::_openFileChooser()
         patterns.add("*" + extension);
     }
 
-    mFileChooser = std::make_shared<juce::FileChooser>("Select Audio File",
+    mFileChooser = std::make_shared<juce::FileChooser>(TRANS("Select Audio File"),
                                                        NnGlobalSettings::getAudioLoadDirectory(),
                                                        patterns.joinIntoString(";"),
                                                        true,

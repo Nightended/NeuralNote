@@ -20,11 +20,17 @@
 namespace NNFileUtils
 {
 
-/** <user application data>/NeuralNote: ~/Library on macOS, %APPDATA% on Windows, ~/.config on Linux. */
+/** Application data for this edition. */
 juce::File getNeuralNoteDirectory();
 
 /** <NeuralNote>/models, where checkpoints are downloaded to, or put by hand. */
 juce::File getModelsDirectory();
+
+#if NEURALNOTE_ZHCN_STANDALONE
+juce::File getModelsDirectoryPreferenceFile();
+juce::File getOriginalModelsDirectory();
+inline constexpr auto MODEL_DIRECTORY_LOCK = "NeuralNoteZhCnModelDirectory";
+#endif
 
 /** <NeuralNote>/global.settings, the settings shared by every instance. See NnGlobalSettings. */
 juce::File getGlobalSettingsFile();
@@ -50,8 +56,11 @@ bool ensureDirectoryExists(const juce::File& inDirectory);
 /** Prefix of every recording we write, and what isRecordingFile matches on. */
 inline constexpr const char* RECORDING_FILENAME_PREFIX = "recorded_audio";
 
-/** The checkpoint for inModelSize, whether or not it is installed. */
+/** The checkpoint to read, which may come from the original edition's cache. */
 juce::File getModelFile(ModelSize inModelSize);
+
+/** Where a verified download is installed by this edition. */
+juce::File getModelDownloadFile(ModelSize inModelSize);
 
 /**
  * Whether the checkpoint is there with the size this build downloads. A file of any other size is
@@ -69,6 +78,8 @@ std::optional<ModelSize> getInstalledModelSize(ModelSize inPreferred);
  * end up with, so a part started by a build pinned to other weights is never resumed.
  */
 juce::File getModelPartFile(ModelSize inModelSize);
+juce::String getModelPartFileName(ModelSize inModelSize);
+juce::String getModelDownloadLockName(ModelSize inModelSize);
 
 /** Opens inDirectory in the file manager, creating it first. */
 void openDirectory(const juce::File& inDirectory);

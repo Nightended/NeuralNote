@@ -113,6 +113,17 @@ endif ()
 
 set(BaseTargetName NeuralNote)
 
+option(NEURALNOTE_ZHCN_STANDALONE "Build the separate bilingual Windows Standalone edition" OFF)
+set(nn_formats AU VST3 Standalone)
+set(nn_product_name NeuralNote)
+if (NEURALNOTE_ZHCN_STANDALONE)
+  if (NOT WIN32)
+    message(FATAL_ERROR "NEURALNOTE_ZHCN_STANDALONE is for Windows")
+  endif ()
+  set(nn_formats Standalone)
+  set(nn_product_name "NeuralNote zh-CN")
+endif ()
+
 # Set COPY_PLUGIN_AFTER_BUILD to TRUE on Mac and to FALSE on Windows due to permission issues.
 # Not when building for another architecture: native hosts couldn't load the copied plugins.
 if (APPLE AND NEURALNOTE_OSX_ARCH STREQUAL CMAKE_HOST_SYSTEM_PROCESSOR)
@@ -137,10 +148,14 @@ juce_add_plugin("${BaseTargetName}"
         HARDENED_RUNTIME_ENABLED TRUE
         PLUGIN_MANUFACTURER_CODE DrAu
         PLUGIN_CODE NRNT
-        FORMATS AU VST3 Standalone
+        FORMATS ${nn_formats}
         # Only acted on for Linux, the one platform JUCE_USE_CURL is set for below.
         NEEDS_CURL TRUE
-        PRODUCT_NAME "NeuralNote")
+        PRODUCT_NAME "${nn_product_name}")
+
+if (NEURALNOTE_ZHCN_STANDALONE)
+  include(Installers/Windows/LocalizeStandalone.cmake)
+endif ()
 
 # juce_add_plugin builds AppIcon.icns / icon.ico from ICON_BIG, with one size in the .icns and
 # four in the .ico. Replace them with the full size sets in Assets/Logo.
@@ -181,6 +196,12 @@ endforeach ()
 
 #Binary data
 file(GLOB RESOURCES_FILES ${CMAKE_CURRENT_LIST_DIR}/NeuralNote/Assets/Fonts/*.ttf)
+if (NEURALNOTE_ZHCN_STANDALONE)
+  list(APPEND RESOURCES_FILES
+          "${CMAKE_CURRENT_LIST_DIR}/NeuralNote/Assets/Locales/zh-CN.txt"
+          "${CMAKE_CURRENT_LIST_DIR}/NeuralNote/Assets/Locales/NnChineseRegular.ttf"
+          "${CMAKE_CURRENT_LIST_DIR}/NeuralNote/Assets/Locales/NnChineseSemibold.ttf")
+endif ()
 
 # The soundfont is its own binary-data target: it is ~13 MB against a few hundred KB
 # of fonts and images, and keeping it separate means editing an icon does not
@@ -191,6 +212,7 @@ juce_add_binary_data(soundfont_data NAMESPACE SoundFontData HEADER_NAME SoundFon
         SOURCES "${NEURALNOTE_SOUNDFONT}")
 
 target_compile_definitions(${BaseTargetName}
+        PRIVATE NEURALNOTE_ZHCN_STANDALONE=$<BOOL:${NEURALNOTE_ZHCN_STANDALONE}>
         PUBLIC
         JUCE_WEB_BROWSER=0
         # Without curl, JUCE's Linux networking only speaks plain HTTP, and model downloads are HTTPS.
@@ -269,4 +291,11 @@ endif ()
 
 if (WIN32 AND NEURALNOTE_ASIO)
   target_compile_definitions(${BaseTargetName} PUBLIC JUCE_ASIO=1)
+endif ()
+
+if (NEURALNOTE_ZHCN_STANDALONE)
+  add_executable(NeuralNote_zhcn_smoke WIN32 EXCLUDE_FROM_ALL Tests/ZhcnWindowsSmoke.cpp)
+  target_include_directories(NeuralNote_zhcn_smoke PRIVATE $<TARGET_PROPERTY:NeuralNote,INCLUDE_DIRECTORIES>)
+  target_compile_definitions(NeuralNote_zhcn_smoke PRIVATE $<TARGET_PROPERTY:NeuralNote,COMPILE_DEFINITIONS>)
+  target_link_libraries(NeuralNote_zhcn_smoke PRIVATE NeuralNote)
 endif ()

@@ -55,6 +55,15 @@ MuscriptorEngine::Outcome MuscriptorEngine::_loadModel(ModelSize inModelSize, co
 {
     jassert(!mTranscriber.has_value());
 
+#if NEURALNOTE_ZHCN_STANDALONE
+    juce::InterProcessLock directoryLock(NNFileUtils::MODEL_DIRECTORY_LOCK);
+    while (!directoryLock.enter(100)) {
+        if (mCancelRequested.load()) {
+            return Outcome::Cancelled;
+        }
+    }
+#endif
+
     const File model_file = NNFileUtils::getModelFile(inModelSize);
 
     // Waits if the editor's listing is still running; it cannot be cancelled, like the GPU
